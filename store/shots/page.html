@@ -1,0 +1,129 @@
+<!doctype html>
+<!-- The page the pictures are taken on: a made-up live stream in a player with the markup and methods the extension
+     uses. The picture is drawn here; the numbers come from a small model of a normal stream (5 s chunks), and
+     everything Nearlive shows or does on it is the real extension. See run.js. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Aurora cam</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 1280px; background: #0b0e1c; color: #f1f1f1; font: 14px Roboto, "Segoe UI", Arial, sans-serif; overflow: hidden; }
+  #movie_player { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #0f1530; }
+  #movie_player > svg.scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+  video { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .shade { position: absolute; left: 0; right: 0; bottom: 0; height: 130px; background: linear-gradient(transparent, rgba(0,0,0,.6)); }
+  .ytp-progress { position: absolute; left: 18px; right: 18px; bottom: 62px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.3); }
+  .ytp-progress i { position: absolute; inset: 0; width: 100%; border-radius: 2px; background: #ff3b4e; }
+  .ytp-progress i::after { content: ""; position: absolute; right: -7px; top: -5px; width: 14px; height: 14px; border-radius: 50%; background: #ff3b4e; }
+  .ytp-chrome-bottom { position: absolute; left: 18px; right: 18px; bottom: 6px; height: 48px; display: flex; justify-content: space-between; align-items: center; font-size: 15px; }
+  .ytp-left-controls, .ytp-right-controls { display: flex; align-items: center; height: 48px; }
+  .ytp-time-display { display: flex; align-items: center; height: 48px; margin-left: 8px; line-height: 48px; }
+  .ytp-button { width: 46px; height: 48px; padding: 0; border: 0; background: none; color: #fff; display: inline-flex; align-items: center; justify-content: center; font: inherit; }
+  .ytp-button svg { width: 26px; height: 26px; fill: #fff; }
+  .ytp-live-badge { width: auto; padding: 0 10px 0 4px; font-weight: 500; }
+  .ytp-live-badge::before { content: ""; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: #ff3b4e; }
+  .behind .ytp-live-badge::before { background: #aaa; }
+  /* The strip under the player, for the demo. */
+  #strip { display: none; position: relative; height: 130px; padding: 24px 28px; background: #0b0e1c; }
+  .demo #strip { display: block; }
+  #say { font-size: 25px; font-weight: 600; }
+  #sub { margin-top: 8px; font-size: 18px; color: #a9b1d6; }
+  #graph { position: absolute; right: 28px; top: 14px; }
+</style>
+</head>
+<body>
+<div id="movie_player">
+  <svg class="scene" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice">
+    <rect width="1280" height="720" fill="#131a3c"/>
+    <path d="M0 330C180 210 330 300 520 200S930 90 1280 190V330C1010 230 830 300 610 340S200 380 0 450Z" fill="#1d5a63"/>
+    <path d="M0 380C210 270 350 340 560 250S980 170 1280 260V330C1010 260 830 320 610 350S200 400 0 440Z" fill="#2f9c82"/>
+    <path d="M120 390C300 310 400 334 590 276S900 232 1080 252C900 262 800 300 640 330S300 366 120 390Z" fill="#7fe0ae"/>
+    <g fill="#dfe6ff" id="stars"></g>
+    <circle cx="1070" cy="104" r="34" fill="#f4efd9"/><circle cx="1084" cy="95" r="30" fill="#131a3c"/>
+    <path d="M0 520L150 400 250 478 400 352 560 500 690 420 830 512 980 384 1130 494 1280 420V720H0Z" fill="#101535"/>
+    <path d="M400 352L352 392 392 388 412 402 438 386ZM980 384L936 421 972 415 994 428 1022 415ZM150 400L118 426 146 423 162 432 180 424Z" fill="#c9d4ff"/>
+    <path d="M0 560C240 536 420 566 640 552S1060 536 1280 558V720H0Z" fill="#0c1029"/>
+    <path d="M330 566H960M420 584H880M500 604H800" stroke="#2f9c82" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+    <path d="M986 566V500L1024 470 1062 500V566Z" fill="#8f2f3f"/><path d="M976 504L1024 464 1072 504" fill="none" stroke="#e8ecff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="1012" y="516" width="24" height="24" fill="#ffd27a"/><path d="M1024 516V540M1012 528H1036" stroke="#8f2f3f" stroke-width="3"/>
+    <text x="34" y="54" font-size="24" font-weight="600" fill="#f1f1f1">Aurora cam, north coast</text>
+  </svg>
+  <video class="html5-main-video" src="/silence.wav" muted loop autoplay></video>
+  <div class="shade"></div>
+  <div class="ytp-progress"><i></i></div>
+  <div class="ytp-chrome-bottom">
+    <div class="ytp-left-controls">
+      <button class="ytp-button"><svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
+      <button class="ytp-button"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"/></svg></button>
+      <div class="ytp-time-display"><button class="ytp-live-badge ytp-button">Live</button></div>
+    </div>
+    <div class="ytp-right-controls">
+      <button class="ytp-settings-button ytp-button"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.500 11a7.500 7.500 0 0 0 0 2l-2.100 1.600 2 3.500 2.500-1a7.600 7.600 0 0 0 1.700 1l.4 2.600h4l.4-2.600a7.600 7.600 0 0 0 1.700-1l2.500 1 2-3.500zM13 15.500a3.500 3.500 0 1 1 0-7 3.500 3.500 0 0 1 0 7z"/></svg></button>
+      <button class="ytp-button"><svg viewBox="0 0 24 24"><path d="M5 14H3v7h7v-2H5zM3 10h2V5h5V3H3zM19 19h-5v2h7v-7h-2zM14 3v2h5v5h2V3z"/></svg></button>
+    </div>
+  </div>
+</div>
+<div id="strip"><div id="say"></div><div id="sub"></div><canvas id="graph" width="1040" height="204" style="width:520px;height:102px"></canvas></div>
+<script>
+  const video = document.querySelector('video');
+  const player = document.getElementById('movie_player');
+  // The model: chunks of 5 s arrive every 5 s, the newest one 2.4 s old by then (YouTube's own pipeline).
+  const CHUNK = 5, PIPE = 2.4;
+  const m = { latency: 19.2, behind: 0, t0: performance.now(), last: performance.now(), frozen: false, health: null, jumps: 0 };
+  const atHead = () => m.behind < 1;
+  setInterval(() => {
+    const now = performance.now(), dt = (now - m.last) / 1000;
+    m.last = now;
+    if (m.frozen || video.paused) return;
+    if (atHead()) m.latency -= (video.playbackRate - 1) * dt; else m.behind = Math.max(0, m.behind - (video.playbackRate - 1) * dt);
+  }, 50);
+  const since = () => (performance.now() - m.t0) / 1000;
+  const health = () => m.health ?? Math.max(0.2, (atHead() ? m.latency : m.latency + m.behind) - PIPE - (since() % CHUNK));
+  const edge = () => 5000 + since();
+  Object.assign(player, {
+    getVideoData: () => ({ video_id: 'auroracam01' }),
+    getStatsForNerds: () => ({ live_latency_style: '', live_latency_secs: m.latency.toFixed(2) + 's', buffer_health_seconds: health().toFixed(2) + ' s' }),
+    getProgressState: () => ({ current: edge() - m.behind, seekableEnd: edge(), isAtLiveHead: atHead() }),
+    getPlayerStateObject: () => ({ isPlaying: !video.paused }),
+    getPlaybackRate: () => 1,
+    getVideoStats: () => ({ segduration: CHUNK }),
+    getPlayerResponse: () => ({ videoDetails: { latencyClass: 'MDE_STREAM_OPTIMIZATIONS_RENDERER_LATENCY_NORMAL' } }),
+    seekToLiveHead() { m.jumps++; m.behind = 0; },
+    playVideo() { video.play(); },
+  });
+  setInterval(() => {
+    player.classList.toggle('behind', !atHead());
+    document.querySelector('.ytp-progress i').style.width = Math.max(40, 100 - m.behind * 0.25) + '%';
+  }, 100);
+  const NS = 'http://www.w3.org/2000/svg';
+  for (let i = 0; i < 60; i++) {
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('cx', (i * 211) % 1280); c.setAttribute('cy', 14 + ((i * 97) % 210)); c.setAttribute('r', i % 7 ? 1.2 : 2);
+    document.getElementById('stars').append(c);
+  }
+
+  // The demo's strip: a caption, and the delay so far.
+  const points = [];
+  function draw() {
+    const g = document.getElementById('graph').getContext('2d'), W = 1040, H = 204, x = (t) => 70 + t * 11.4, y = (v) => H - 34 - (v - 5) * 10.4;
+    g.clearRect(0, 0, W, H);
+    g.font = '22px Roboto, "Segoe UI", sans-serif'; g.fillStyle = '#8790b8'; g.strokeStyle = '#262d52'; g.lineWidth = 2;
+    for (const v of [10, 20]) { g.beginPath(); g.moveTo(70, y(v)); g.lineTo(W, y(v)); g.stroke(); g.fillText(v + ' s', 12, y(v) + 8); }
+    g.fillText('delay behind real time', 70, H - 6);
+    g.strokeStyle = '#ffb74d'; g.lineWidth = 6; g.lineJoin = g.lineCap = 'round'; g.beginPath();
+    points.forEach(([t, v], i) => (i ? g.lineTo(x(t), y(v)) : g.moveTo(x(t), y(v)))); g.stroke();
+    const p = points.at(-1); if (p) { g.fillStyle = '#fff'; g.beginPath(); g.arc(x(p[0]), y(p[1]), 8, 0, 7); g.fill(); }
+  }
+  window.shots = {
+    m, video, atHead,
+    demo() { document.body.classList.add('demo'); },
+    say(a, b) { document.getElementById('say').textContent = a; document.getElementById('sub').textContent = b; },
+    point(t) { points.push([t, m.latency]); draw(); },
+    redraw: draw,
+    rewind(s) { m.behind = s; video.currentTime = Math.max(0, video.currentTime - 40); },
+    rate: () => video.playbackRate,
+  };
+</script>
+</body>
+</html>

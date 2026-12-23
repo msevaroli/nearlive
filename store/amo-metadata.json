@@ -6,7 +6,15 @@
   "description": {
     "en-US": "YouTube usually plays a live stream 15 to 20 seconds behind real time. This extension closes most of that gap, without the stalls that a fixed speed-up causes.\n\n**It learns your connection.** It measures how late the video arrives and keeps just enough buffer for it, speeding up gently (1.05x to 1.2x) until you're there. If playback ever stalls, it backs off and remembers.\n\n**You see your delay.** A small chip next to LIVE shows how far behind real time you are and what the extension is doing.\n\n**It respects what you do.** Rewind on purpose, open a link to a moment, or pick your own speed, and it waits until you press Catch up.\n\n**Far behind?** It catches up faster (you choose the top speed) or jumps to live.\n\nThe settings open on the player, in full screen too. In English, Japanese and Brazilian Portuguese.\n\nHow close you get depends on the streamer's latency setting: about 7 seconds on a normal stream, 2 to 3 on low-latency ones.\n\n**Private:** nothing is collected and nothing is sent anywhere.\n\nBased on [YouTube Live Stream Latency Mitigator](https://github.com/yudai-tiny-developer/live-catch-up) by yudai-tiny-developer (MIT or Apache-2.0), with a new speed control that learns from the connection and new on-player settings. Not affiliated with YouTube or Google."
   },
-  "categories": ["photos-music-videos"],
+  "categories": [
+    "photos-music-videos"
+  ],
+  "homepage": {
+    "en-US": "https://github.com/msevaroli/nearlive"
+  },
+  "support_url": {
+    "en-US": "https://github.com/msevaroli/nearlive/issues"
+  },
   "version": {
     "license": "MIT",
     "approval_notes": "To test: open any YouTube live stream (for example https://www.youtube.com/@NASA/live). No account is needed. The chip appears next to the LIVE badge within a few seconds.\n\nThis is a fork of the add-on \"YouTube Live Stream Latency Mitigator\" (https://github.com/yudai-tiny-developer/live-catch-up, MIT or Apache-2.0). The speed control (controller.js, catchup.js), the settings (panel.js) and the page bridge (page.js, player.js) are new. The original is credited in the listing, in the settings panel and in the package (NOTICE).\n\nThe only permission is storage, for the settings and the learned safety margins.\n\npage.js runs in the page's world (world: MAIN) because the player's methods (getStatsForNerds, getProgressState, seekToLiveHead) only exist there. It only reads those numbers and jumps to live when asked through a DOM event. It wraps or replaces nothing.\n\nNo code is minified, generated or loaded from the network; the package is the source."
