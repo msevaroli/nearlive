@@ -27,7 +27,7 @@ const flag = (name) => argv.includes('--' + name);
 const LIVE = opt('live');
 const ONLY = opt('only', '');
 if (!['', 'speed', 'panel', 'pages'].includes(ONLY)) { console.error('--only must be speed, panel or pages'); process.exit(2); }
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'live-catch-up-test-'));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nearlive-test-'));
 const log = (...a) => console.log('[run-ff]', ...a);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

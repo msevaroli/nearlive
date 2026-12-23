@@ -1,4 +1,4 @@
-# Live Catch-Up
+# Nearlive
 
 A browser extension that keeps YouTube live streams as close to real time as your internet connection allows. It learns how small a buffer your connection can safely run on, plays a touch faster (1.05x to 1.2x) until you're there, and shows your delay behind real time right next to the LIVE badge. When you fall far behind it catches up faster or jumps to live. When you rewind on purpose it leaves you alone.
 

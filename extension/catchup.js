@@ -4,7 +4,7 @@
 // chip next to the LIVE badge.
 const Catchup = (() => {
   const TICK_MS = 250;
-  const MARK = 'data-live-catch-up-rate'; // set on the <video> while we, not the viewer, chose its speed
+  const MARK = 'data-nearlive-rate'; // set on the <video> while we, not the viewer, chose its speed
 
   let player = null; // #movie_player
   let video = null;

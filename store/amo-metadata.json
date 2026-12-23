@@ -1,5 +1,5 @@
 {
-  "slug": "live-catch-up",
+  "slug": "nearlive",
   "summary": {
     "en-US": "Keeps YouTube live streams as close to real time as your connection allows. Learns the smallest safe buffer, speeds up gently to close the gap, and shows your delay next to the LIVE badge. No tracking."
   },

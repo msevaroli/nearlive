@@ -6,9 +6,9 @@ const Player = (() => {
   function ask(question) {
     let answer = null;
     const take = (e) => { try { answer = JSON.parse(e.detail); } catch {} };
-    document.addEventListener('live-catch-up:answer', take);
-    document.dispatchEvent(new CustomEvent('live-catch-up:ask', { detail: JSON.stringify(question) }));
-    document.removeEventListener('live-catch-up:answer', take);
+    document.addEventListener('nearlive:answer', take);
+    document.dispatchEvent(new CustomEvent('nearlive:ask', { detail: JSON.stringify(question) }));
+    document.removeEventListener('nearlive:answer', take);
     return answer && typeof answer === 'object' ? answer : null;
   }
 

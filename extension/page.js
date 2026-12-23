@@ -23,7 +23,7 @@
     return out;
   }
 
-  document.addEventListener('live-catch-up:ask', (e) => {
+  document.addEventListener('nearlive:ask', (e) => {
     const q = JSON.parse(e.detail);
     const p = document.getElementById('movie_player');
     if (!p || typeof p.getStatsForNerds !== 'function') return; // no player (yet)
@@ -31,6 +31,6 @@
     if (q.do === 'read') out = read(p, q);
     else if (q.do === 'live') { ask(() => p.seekToLiveHead()); ask(() => p.playVideo()); }
     out.rate = ask(() => p.getPlaybackRate(), 1);
-    document.dispatchEvent(new CustomEvent('live-catch-up:answer', { detail: JSON.stringify(out) }));
+    document.dispatchEvent(new CustomEvent('nearlive:answer', { detail: JSON.stringify(out) }));
   });
 })();
