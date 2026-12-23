@@ -51,7 +51,7 @@ You need **Firefox 140 or later** on a computer.
 2. If Firefox asks whether to add Nearlive, click **Continue to Installation** and then **Add**. If it downloads the file instead, drag it from your downloads into a Firefox window and click **Add**.
 3. Reload any YouTube tabs you already had open.
 
-The file is signed by Mozilla, so it stays installed after a restart. It isn't on addons.mozilla.org yet, so it doesn't update itself: to hear about new versions, click **Watch → Custom → Releases** at the top of this page. Installing a newer file over the old one keeps your settings.
+The file is signed by Mozilla, so it stays installed after a restart. A listing on [addons.mozilla.org](https://addons.mozilla.org/firefox/addon/nearlive/) is waiting for Mozilla's review; the link works once it's approved. Until then, click **Watch → Custom → Releases** at the top of this page to hear about new versions. Installing a newer file over the old one keeps your settings.
 
 > [!NOTE]
 > Don't run it together with the [original extension](#credits-and-license): both would set the video's speed. If the old *Live Catch-Up* userscript is running on a page, Nearlive steps aside there.
@@ -251,7 +251,7 @@ npx web-ext@10.8.0 lint --source-dir extension
 npx web-ext@10.8.0 build --source-dir extension --artifacts-dir dist --overwrite-dest
 ```
 
-`scripts/sign.ps1` has Mozilla sign it as an unlisted version with your own API key. An add-on ID belongs to one account, so set your own `browser_specific_settings.gecko.id` in `extension/manifest.json` first.
+`scripts/sign.ps1` has Mozilla sign it as an unlisted version with your own API key (`-Listed` sends it to the public listing, and `scripts/listing.js` sets that listing's pictures). An add-on ID belongs to one account, so set your own `browser_specific_settings.gecko.id` in `extension/manifest.json` first.
 
 The pictures on this page come from the real extension on a mock player (`store/shots/page.html`):
 
