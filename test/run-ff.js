@@ -179,6 +179,8 @@ async function testSpeed(base) {
   check('rewound on purpose: waits, with a Catch up button', await until("document.querySelector('.lcu-chip').dataset.tone === 'hold' && document.querySelector('.lcu-chip-act').getClientRects().length && mock.video.playbackRate === 1"), await seen());
   await sleep(1500);
   check('…and is not taken to live', await page('mock.log.jumps') === 1);
+  const tall = await page("['.lcu-chip', '.lcu-chip-act'].map((s) => document.querySelector(s).getBoundingClientRect().height)");
+  check('the Catch up button is as tall as the chip', tall.join() === '24,24', tall);
   await set({ current: 5000, seekableEnd: 5030 });
   await click('.lcu-chip-act');
   check('Catch up: speeds up again', await until('mock.video.playbackRate === 1.5'), await seen());

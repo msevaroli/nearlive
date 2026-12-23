@@ -48,8 +48,9 @@ button.lcu-ind { line-height: inherit; height: auto; }
 .lcu-chip[data-tone="hold"] .lcu-dot { background: #64b5f6; }
 .lcu-chip[data-tone="bad"] .lcu-dot { background: #ff6b6b; }
 .lcu-chip[data-tone="off"] { color: #bbb; }
-.lcu-chip-act {
+button.lcu-chip-act { /* (as specific as the rule for button.lcu-ind above) */
   height: 24px;
+  line-height: 24px;
   padding: 0 10px;
   border-radius: 12px;
   background: #3ea6ff;
