@@ -183,6 +183,23 @@ async function testSpeed(base) {
   await click('.lcu-chip-act');
   check('Catch up: speeds up again', await until('mock.video.playbackRate === 1.5'), await seen());
 
+  // The same, at the worst moment: right as the extension looks at the player, before the browser's 'seeking' event.
+  await set({ atHead: true });
+  await sleep(1000);
+  await page(`(() => {
+    const rewind = (e) => {
+      if (!JSON.parse(e.detail).stats) return;
+      document.removeEventListener('nearlive:ask', rewind, true);
+      mock.log.jumps = 0;
+      mock.set({ atHead: false, current: 5000, seekableEnd: 5120 });
+      mock.video.currentTime -= 30;
+    };
+    document.addEventListener('nearlive:ask', rewind, true);
+  })()`);
+  await sleep(1500);
+  s = await seen();
+  check('rewound just as it looks: waits there too', await page('mock.log.jumps') === 0 && s.tone === 'hold' && s.rate === 1, { jumps: await page('mock.log.jumps'), tone: s.tone, rate: s.rate });
+
   // The viewer's own speed.
   await set({ atHead: true, menuRate: 1.25 });
   await page('mock.video.playbackRate = 1.25');

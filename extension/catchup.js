@@ -127,9 +127,15 @@ const Catchup = (() => {
     const now = Date.now();
     ignoreWaitingUntil = now + 3000;
     resetArrivals();
-    if (now < ourSeekUntil || now < graceUntil || !video) return;
-    // A jump back of more than 3 s (the arrow key is 5 s) is the viewer rewinding: leave them there.
-    if (Number.isFinite(lastTime) && lastTime - video.currentTime > 3) { hold = true; emit(); }
+    if (noticeRewind(now)) emit();
+  }
+
+  // A jump back of more than 3 s (the arrow key is 5 s) is the viewer rewinding: leave them there.
+  function noticeRewind(now) {
+    if (now < ourSeekUntil || now < graceUntil || !video) return false;
+    if (!Number.isFinite(lastTime) || lastTime - video.currentTime <= 3) return false;
+    hold = true;
+    return true;
   }
 
   function onWaiting() {
@@ -246,6 +252,9 @@ const Catchup = (() => {
     const behind = Math.max(0, ps.seekableEnd - ps.current);
     const atHead = ps.isAtLiveHead;
     const manual = p.rate !== 1; // the viewer picked a speed in YouTube's menu: leave it alone
+    // The position changes a moment before the 'seeking' event comes: without this, a rewind in between would
+    // look like falling behind, and be answered with a jump to live.
+    if (v && v.seeking) noticeRewind(now);
     if (v) lastTime = v.currentTime;
     if (hold && atHead) hold = false;
     const target = Controller.marginFor(currentTarget(), late, stream.seg);
