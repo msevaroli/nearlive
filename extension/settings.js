@@ -1,11 +1,7 @@
 // The settings, their defaults and limits, and the one place they are read, cleaned up and saved. Every reader
 // goes through Settings.values, so a bad stored value can't reach the player.
 //
-// Schema 3 (version 2.1) replaced the original's switches (on/off + aggressive mode + threshold) with one
-// mode and a buffer that learns from the connection; schema 4 (2.2) made the safety buffer a margin for the
-// buffer's low point; schema 5 (2.3) added Auto. Installs older than schema 4 start over on the new defaults
-// once, since the old values don't map onto the new behaviour.
-const SETTINGS_SCHEMA = 5;
+// A setting is saved once it is changed, so a better default still reaches everyone who left it alone.
 const SETTING_DEFS = {
   mode: { def: 'auto', options: ['auto', 'lowest', 'balanced', 'off'] },
   maxRate: { def: 1.5, min: 1.05, max: 4, step: 0.05 },
@@ -33,48 +29,48 @@ const Settings = (() => {
     return Math.round(Math.min(Math.max(n, d.min), d.max) * k) / k;
   }
 
-  const stored = Platform.get('schema', 0);
-  if (stored === 4) {
-    // 2.2's default was Lowest delay: move it to the new default, Auto. A deliberate Balanced or Off stays.
-    if (Platform.get('mode', 'lowest') === 'lowest') Platform.set('mode', 'auto');
-    Platform.set('schema', SETTINGS_SCHEMA);
-  } else if (stored !== SETTINGS_SCHEMA) {
-    for (const k of SETTING_KEYS) Platform.set(k, SETTING_DEFS[k].def);
-    Platform.set('schema', SETTINGS_SCHEMA);
-  }
-
   const values = {};
-  for (const k of SETTING_KEYS) values[k] = clean(k, Platform.get(k, SETTING_DEFS[k].def));
+  for (const k of SETTING_KEYS) values[k] = SETTING_DEFS[k].def;
 
   const listeners = new Set();
-  const emit = (key) => { for (const cb of listeners) { try { cb(key, values); } catch (err) { console.error('[Live Catch-Up]', err); } } };
+  const emit = (key) => { for (const cb of listeners) { try { cb(key, values); } catch (err) { console.error(`[${Platform.name}]`, err); } } };
+
+  // `stored` is what Platform.load() found.
+  function init(stored) {
+    for (const k of SETTING_KEYS) if (k in stored) values[k] = clean(k, stored[k]);
+    // Another YouTube tab, or the options page, changed a setting: take it over here too.
+    Platform.onRemoteChange(SETTING_KEYS, (key, v) => { values[key] = clean(key, v); emit(key); });
+  }
 
   function set(key, value) {
     const v = clean(key, value);
     values[key] = v;
-    Platform.set(key, v);
+    Platform.save({ [key]: v });
     emit(key);
     return v;
   }
 
   function reset() {
-    for (const k of SETTING_KEYS) { values[k] = SETTING_DEFS[k].def; Platform.set(k, values[k]); }
+    for (const k of SETTING_KEYS) values[k] = SETTING_DEFS[k].def;
+    Platform.save({ ...values });
     emit(null);
   }
 
-  // Another YouTube tab changed a setting: take it over here too.
-  Platform.onRemoteChange(SETTING_KEYS, (key, v) => { values[key] = clean(key, v); emit(key); });
-
-  return { values, set, reset, clean, onChange: (cb) => listeners.add(cb) };
+  return { values, init, set, reset, clean, onChange: (cb) => listeners.add(cb) };
 })();
 
 // What "Lowest delay" learned about the viewer's connection, per kind of stream ('normal', 'low', 'ultra'
 // latency): the safety margin and how cautious to be (see Controller). Remembered across pages and tabs.
 const Learned = (() => {
-  const KEY = 'learnedMargin'; // 2.1 stored a differently-defined 'learnedBuffer'; that one is ignored
+  const KEY = 'learnedMargin';
   const tidy = (o) => (o && typeof o === 'object' ? o : {});
-  let data = tidy(Platform.get(KEY, {}));
+  let data = {};
   let timer = null;
+
+  function init(stored) {
+    data = tidy(stored[KEY]);
+    Platform.onRemoteChange([KEY], (_k, v) => { data = tidy(v); });
+  }
 
   // -> { b, k, n, s, bal } or undefined
   function get(cls) { const v = data[cls]; return v && typeof v === 'object' && Number.isFinite(v.b) ? v : undefined; }
@@ -84,10 +80,9 @@ const Learned = (() => {
     if (old && old.b === v.b && old.k === v.k && old.n === v.n && old.s === v.s && old.bal === v.bal) return;
     data = { ...data, [cls]: v };
     clearTimeout(timer);
-    timer = setTimeout(() => Platform.set(KEY, data), 2000); // a burst of changes is saved once
+    timer = setTimeout(() => Platform.save({ [KEY]: data }), 2000); // a burst of changes is saved once
   }
-  function reset() { clearTimeout(timer); data = {}; Platform.set(KEY, data); }
-  Platform.onRemoteChange([KEY], (_k, v) => { data = tidy(v); });
+  function reset() { clearTimeout(timer); data = {}; Platform.save({ [KEY]: data }); }
 
   // -> { cls: seconds }
   function buffers() {
@@ -96,5 +91,5 @@ const Learned = (() => {
     return out;
   }
 
-  return { get, set, reset, buffers };
+  return { init, get, set, reset, buffers };
 })();

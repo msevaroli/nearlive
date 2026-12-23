@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Checks the catch-up decisions in src/controller.js, then simulates hours of "Lowest delay" on fast and slow
+// Checks the catch-up decisions in extension/controller.js, then simulates hours of "Lowest delay" on fast and slow
 // connections, with video arriving in whole segments the way YouTube delivers it, to see how close to real
 // time it gets and how often playback stalls.
 //
@@ -12,7 +12,7 @@ const assert = require('assert');
 
 const ctx = {};
 vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(path.join(__dirname, '../src/controller.js'), 'utf8') + ';this.Controller = Controller;', ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '../extension/controller.js'), 'utf8') + ';this.Controller = Controller;', ctx);
 const C = ctx.Controller;
 
 const base = { mode: 'lowest', maxRate: 1.5, atHead: true, behind: 0, low: 5, margin: 1.5, playing: true, hold: false, sinceStall: Infinity, catching: false };

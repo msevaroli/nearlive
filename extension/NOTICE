@@ -1,0 +1,12 @@
+Live Catch-Up, a browser extension by msevaroli.
+
+Based on "YouTube Live Stream Latency Mitigator" (live-catch-up) by yudai-tiny-developer:
+https://github.com/yudai-tiny-developer/live-catch-up
+
+The original is licensed under the MIT License or the Apache License, Version 2.0. So is this version, at your
+option: see LICENSE-MIT and LICENSE-APACHE.
+
+Every source file was changed or rewritten: the speed control learns a safety buffer from the connection, the
+settings are a panel on the player, and the storage and messaging are new.
+
+The player button uses the "speed" icon from Google's Material Icons (Apache License, Version 2.0).

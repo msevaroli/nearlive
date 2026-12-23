@@ -3,8 +3,7 @@
 // by fmt().
 const MESSAGES = {
   en: {
-    name: 'Live Catch-Up',
-    openSettings: 'Live Catch-Up settings',
+    openSettings: '{name} settings',
     close: 'Close',
 
     modeTitle: 'Mode',
@@ -77,18 +76,13 @@ const MESSAGES = {
     statusManual: 'Using the speed you picked in YouTube\'s menu. Set it back to Normal to let catch-up work.',
     statusOff: 'Catch-up is off.',
     statusNotLive: 'This is not a live stream. Settings apply to the next one you open.',
-    chipTip: 'Click for Live Catch-Up settings.',
+    chipTip: 'Click for {name} settings.',
 
-    menuSettings: 'Settings',
-    menuToggle: 'Turn catch-up on/off',
-    toastOn: 'Catch-up on: {mode}',
-    toastOff: 'Catch-up off',
     toastAutoBalanced: 'Auto: connection unstable, switched to Balanced',
     toastAutoLowest: 'Auto: trying Lowest delay again',
   },
   ja: {
-    name: 'Live Catch-Up',
-    openSettings: 'Live Catch-Up の設定',
+    openSettings: '{name} の設定',
     close: '閉じる',
 
     modeTitle: 'モード',
@@ -161,18 +155,13 @@ const MESSAGES = {
     statusManual: 'YouTube のメニューで選んだ再生速度を使用中です。「標準」に戻すと追いつきが動作します。',
     statusOff: '追いつきはオフです。',
     statusNotLive: 'ライブ配信ではありません。設定は次に開くライブ配信に適用されます。',
-    chipTip: 'クリックで Live Catch-Up の設定を開きます。',
+    chipTip: 'クリックで {name} の設定を開きます。',
 
-    menuSettings: '設定',
-    menuToggle: '追いつきのオン/オフ',
-    toastOn: '追いつき：{mode}',
-    toastOff: '追いつき：オフ',
     toastAutoBalanced: '自動：回線が不安定なのでバランスに切り替えました',
     toastAutoLowest: '自動：最小遅延をもう一度試します',
   },
   pt: {
-    name: 'Live Catch-Up',
-    openSettings: 'Configurações do Live Catch-Up',
+    openSettings: 'Configurações do {name}',
     close: 'Fechar',
 
     modeTitle: 'Modo',
@@ -245,12 +234,8 @@ const MESSAGES = {
     statusManual: 'Usando a velocidade escolhida no menu do YouTube. Volte para Normal para a recuperação funcionar.',
     statusOff: 'A recuperação está desligada.',
     statusNotLive: 'Isto não é uma transmissão ao vivo. As configurações valem para a próxima que você abrir.',
-    chipTip: 'Clique para abrir as configurações do Live Catch-Up.',
+    chipTip: 'Clique para abrir as configurações do {name}.',
 
-    menuSettings: 'Configurações',
-    menuToggle: 'Ligar/desligar a recuperação',
-    toastOn: 'Recuperação: {mode}',
-    toastOff: 'Recuperação desligada',
     toastAutoBalanced: 'Automático: conexão instável, mudou para Equilibrado',
     toastAutoLowest: 'Automático: tentando Menor atraso de novo',
   },
@@ -262,7 +247,7 @@ function t(key) {
     const want = ((document.documentElement && document.documentElement.lang) || navigator.language || 'en').toLowerCase();
     lang = want.startsWith('ja') ? 'ja' : want.startsWith('pt') ? 'pt' : 'en';
   }
-  return MESSAGES[lang][key] ?? MESSAGES.en[key] ?? key;
+  return (MESSAGES[lang][key] ?? MESSAGES.en[key] ?? key).replace('{name}', Platform.name);
 }
 
 // t() with {placeholders} filled in.

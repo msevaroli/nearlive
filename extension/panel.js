@@ -1,7 +1,7 @@
 // The settings: a button in the player's controls (shown on live streams, lit while catching up) and the status
 // chip both open a panel inside the player, so it also works in full screen. The everyday controls (mode,
-// speed, Go live) are at the top; the rest is folded away under Advanced. The manager's menu opens the same
-// panel anywhere.
+// speed, Go live) are at the top; the rest is folded away under Advanced. The toolbar button opens the same panel,
+// and so does the options page.
 const Panel = (() => {
   let panel = null;
   let bigNum = null;
@@ -16,6 +16,7 @@ const Panel = (() => {
   let advanced = null;
   let resetBtn = null;
   let resetArmed = null;
+  let pinned = false;  // on the options page it stays open
   const inputs = {};   // key -> <input>
   const syncers = [];  // functions that bring a control in line with the settings
   const deps = [];     // [row, () => visible]
@@ -139,7 +140,7 @@ const Panel = (() => {
     close.addEventListener('click', () => toggle(false));
 
     panel = h('div', { class: 'lcu-panel', role: 'dialog', 'aria-label': t('openSettings'), hidden: true },
-      h('div', { class: 'lcu-head' }, svgIcon(ICON_SPEED, 'lcu-logo'), h('span', { class: 'lcu-title', text: t('name') }), close),
+      h('div', { class: 'lcu-head' }, svgIcon(ICON_SPEED, 'lcu-logo'), h('span', { class: 'lcu-title', text: Platform.name }), close),
       h('div', { class: 'lcu-status', 'aria-live': 'polite' },
         h('div', { class: 'lcu-big' }, bigNum, bigLabel),
         stateLine,
@@ -241,6 +242,7 @@ const Panel = (() => {
 
   function toggle(force) {
     if (!panel) build();
+    if (pinned) force = true;
     const open = force ?? panel.hidden;
     if (!open) {
       panel.hidden = true;
@@ -262,5 +264,10 @@ const Panel = (() => {
     if (first) first.focus({ preventScroll: true });
   }
 
-  return { toggle, open: () => toggle(true), mountButton };
+  function open(opts) {
+    if (opts && opts.pinned) pinned = true;
+    toggle(true);
+  }
+
+  return { toggle, open, mountButton };
 })();

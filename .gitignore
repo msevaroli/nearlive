@@ -1,1 +1,6 @@
-test/bundle.js
+dist/
+node_modules/
+test/results/
+*.log
+.claude/
+.amo-upload-uuid

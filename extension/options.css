@@ -1,0 +1,11 @@
+/* The settings panel on a page of its own. */
+html { background: #0f0f0f; color-scheme: dark; }
+body { margin: 0; padding: 32px 16px; }
+.lcu-panel {
+  position: static;
+  width: 100%;
+  max-width: 420px;
+  max-height: none;
+  margin: 0 auto;
+}
+.lcu-x { display: none; }

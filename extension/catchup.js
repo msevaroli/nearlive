@@ -6,8 +6,7 @@ const Catchup = (() => {
   const TICK_MS = 250;
   const MARK = 'data-live-catch-up-rate'; // set on the <video> while we, not the viewer, chose its speed
 
-  let domPlayer = null; // #movie_player as this script sees it
-  let api = null;       // the same element in the page's JS world, where YouTube's player methods are
+  let player = null; // #movie_player
   let video = null;
   let timer = null;
   let ticks = 0;
@@ -35,7 +34,7 @@ const Catchup = (() => {
 
   const status = { live: false, state: 'idle', rate: 1, latency: NaN, buffer: NaN, low: NaN, target: NaN, behind: NaN, atHead: true, eta: NaN, stalls: 0 };
   const statusListeners = new Set();
-  const emit = () => { for (const cb of statusListeners) { try { cb(status); } catch (err) { console.error('[Live Catch-Up]', err); } } };
+  const emit = () => { for (const cb of statusListeners) { try { cb(status); } catch (err) { console.error(`[${Platform.name}]`, err); } } };
 
   // ---------------------------------------------------------------- readouts
   const chipText = h('span', { class: 'lcu-chip-text' });
@@ -68,7 +67,7 @@ const Catchup = (() => {
     Panel.toggle();
   });
 
-  function mountBar(player) {
+  function mountBar() {
     if (bar.isConnected && player.contains(bar)) return;
     const badge = player.querySelector('.ytp-time-display .ytp-live-badge');
     if (badge) { badge.after(bar); return; }
@@ -82,23 +81,11 @@ const Catchup = (() => {
   const show = (el, text) => { if (el.textContent !== text) el.textContent = text; el.hidden = false; };
   const hide = (el) => { el.hidden = true; };
 
-  // ---------------------------------------------------------------- player access
-  function findPlayer() {
-    const el = getPlayerEl();
-    if (el !== domPlayer) {
-      domPlayer = el;
-      api = el ? PAGE.document.getElementById('movie_player') : null;
-      video = null;
-    }
-    if (!api) return null;
-    try { return typeof api.getStatsForNerds === 'function' ? api : null; } catch { return null; }
-  }
-
+  // ---------------------------------------------------------------- the video element
   function getVideo() {
-    if (video && video.isConnected && domPlayer.contains(video)) return video;
-    video = domPlayer && domPlayer.querySelector('video.html5-main-video');
-    if (video && !video.hasAttribute('data-live-catch-up')) {
-      video.setAttribute('data-live-catch-up', '');
+    if (video && video.isConnected && player.contains(video)) return video;
+    video = player && player.querySelector('video.html5-main-video');
+    if (video) { // (adding the same listener twice does nothing)
       video.addEventListener('seeking', onSeeking);
       video.addEventListener('waiting', onWaiting);
     }
@@ -107,11 +94,8 @@ const Catchup = (() => {
 
   // Segment length and latency class. The segment length comes from the player's stats once they're there.
   function readStream(p) {
-    let seg = NaN;
-    try { seg = Number.parseFloat(p.getVideoStats().segduration); } catch {}
-    let cls = '';
-    try { cls = p.getPlayerResponse().videoDetails.latencyClass || ''; } catch {}
-    const key = /ULTRA_LOW$/.test(cls) ? 'ultra' : /_LOW$/.test(cls) ? 'low' : 'normal';
+    let seg = p.segment;
+    const key = /ULTRA_LOW$/.test(p.latencyClass) ? 'ultra' : /_LOW$/.test(p.latencyClass) ? 'low' : 'normal';
     const measured = seg > 0;
     if (!measured) seg = key === 'ultra' ? 1 : key === 'low' ? 2 : 5;
     return { seg, cls: key, measured };
@@ -189,27 +173,23 @@ const Catchup = (() => {
   // ---------------------------------------------------------------- actions (player chip, panel, menu)
   function resume() { hold = false; calmSince = Date.now(); emit(); }
 
-  function goLive() {
-    if (!api) return;
-    const now = Date.now();
-    hold = false;
-    ourSeekUntil = now + 3000;
-    ignoreWaitingUntil = now + 3000;
-    try { api.seekToLiveHead(); api.playVideo(); } catch {}
-    emit();
+  function jumpToLive() {
+    ourSeekUntil = ignoreWaitingUntil = Date.now() + 3000;
+    Player.jumpToLive();
   }
+
+  function goLive() { hold = false; jumpToLive(); emit(); }
 
   function resetRate() {
     const v = getVideo();
-    if (!v || !v.hasAttribute(MARK) || !api) return;
+    if (!v || !v.hasAttribute(MARK)) return;
     v.removeAttribute(MARK);
-    let r = 1;
-    try { r = api.getPlaybackRate(); } catch {}
+    const r = Player.menuRate();
     if (v.playbackRate !== r) v.playbackRate = r;
   }
 
   function setLive(flag) {
-    if (domPlayer) domPlayer.classList.toggle('lcu-live', flag);
+    if (player) player.classList.toggle('lcu-live', flag);
     if (live === flag) return;
     live = flag;
     if (!flag) {
@@ -220,33 +200,31 @@ const Catchup = (() => {
 
   // ---------------------------------------------------------------- the loop
   function tick() {
-    const p = findPlayer();
-    if (!p) { setLive(false); return; }
-    mountBar(domPlayer);
-    Panel.mountButton(domPlayer);
+    const el = getPlayerEl();
+    if (el !== player) { player = el; video = null; }
+    const first = player && Player.read();
+    if (!first) { setLive(false); return; }
+    mountBar();
+    Panel.mountButton(player);
     const now = Date.now();
 
-    let id;
-    try { id = p.getVideoData().video_id; } catch {}
+    const { id } = first;
     if (id !== videoId) newVideo(id, now);
 
     const n = ticks++;
     if (!live && n % 4 !== 0) return; // not a live stream: look again once a second
 
-    let sfn = null;
-    try { sfn = p.getStatsForNerds(); } catch {}
-    const isLive = !!sfn && sfn.live_latency_style === '';
-    if (!isLive) { resetRate(); setLive(false); return; }
+    const p = Player.read({ stats: true, stream: !stream || (!stream.measured && n % 4 === 0) });
+    if (!p || !p.live) { resetRate(); setLive(false); return; }
     setLive(true);
 
     const s = Settings.values;
     const v = getVideo();
-    let ps;
-    try { ps = p.getProgressState(); } catch { return; }
+    const ps = p.progress;
+    if (!ps) return;
     if (!stream || (!stream.measured && n % 4 === 0)) stream = readStream(p);
 
-    const latency = Number.parseFloat(sfn.live_latency_secs);
-    const health = Number.parseFloat(sfn.buffer_health_seconds);
+    const { latency, health, playing } = p;
     if (Number.isFinite(health)) {
       bufEma = Number.isFinite(bufEma) ? bufEma + 0.25 * (health - bufEma) : health;
       hist.push({ t: now, v: health });
@@ -266,12 +244,8 @@ const Catchup = (() => {
     // The buffer's low point over the last two segments (see Controller). Too little history yet: unknown.
     const low = hist.length >= 4 ? Math.min(...hist.map((x) => x.v)) : NaN;
     const behind = Math.max(0, ps.seekableEnd - ps.current);
-    const atHead = !!ps.isAtLiveHead;
-    let ytRate = 1;
-    try { ytRate = p.getPlaybackRate(); } catch {}
-    const manual = ytRate !== 1; // the viewer picked a speed in YouTube's menu: leave it alone
-    let playing = false;
-    try { playing = !!p.getPlayerStateObject().isPlaying; } catch {}
+    const atHead = ps.isAtLiveHead;
+    const manual = p.rate !== 1; // the viewer picked a speed in YouTube's menu: leave it alone
     if (v) lastTime = v.currentTime;
     if (hold && atHead) hold = false;
     const target = Controller.marginFor(currentTarget(), late, stream.seg);
@@ -280,11 +254,7 @@ const Catchup = (() => {
     lastEff = mode;
 
     // Far behind: jump instead of speeding up for minutes.
-    if (mode !== 'off' && s.jump && !manual && !hold && playing && behind >= s.jumpAfter && now >= ourSeekUntil) {
-      ourSeekUntil = now + 3000;
-      ignoreWaitingUntil = now + 3000;
-      try { p.seekToLiveHead(); p.playVideo(); } catch {}
-    }
+    if (mode !== 'off' && s.jump && !manual && !hold && playing && behind >= s.jumpAfter && now >= ourSeekUntil) jumpToLive();
 
     // A smooth minute at the live edge: try a slightly smaller safety buffer.
     if (!(mode === 'lowest' && s.autoBuffer && !manual && !hold && atHead && playing)) calmSince = now;
@@ -399,7 +369,7 @@ const Catchup = (() => {
 
   function start() {
     if (timer) return;
-    timer = setInterval(() => { try { tick(); } catch (err) { console.error('[Live Catch-Up]', err); } }, TICK_MS);
+    timer = setInterval(() => { try { tick(); } catch (err) { console.error(`[${Platform.name}]`, err); } }, TICK_MS);
     tick();
   }
 

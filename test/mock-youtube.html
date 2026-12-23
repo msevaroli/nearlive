@@ -1,0 +1,63 @@
+<!doctype html>
+<!-- A stand-in for a YouTube watch page: the parts of its markup and of its player's methods the extension uses.
+     The test sets the player's numbers with mock.set({ … }) and looks at what the extension does with them. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock live stream</title>
+<style>
+  body { margin: 0; background: #0f0f0f; color: #eee; font: 14px Roboto, Arial, sans-serif; }
+  #movie_player { position: relative; width: 960px; height: 540px; background: #234; overflow: hidden; }
+  video { width: 100%; height: 100%; }
+  .ytp-chrome-bottom { position: absolute; left: 12px; right: 12px; bottom: 0; height: 48px; display: flex; justify-content: space-between; line-height: 48px; }
+  .ytp-time-display { display: flex; }
+  .ytp-button { width: 46px; height: 48px; padding: 0; border: 0; background: none; color: #fff; }
+</style>
+</head>
+<body>
+<div id="movie_player">
+  <video class="html5-main-video" src="/silence.wav" muted loop autoplay></video>
+  <div class="ytp-chrome-bottom">
+    <div class="ytp-left-controls"><div class="ytp-time-display"><button class="ytp-live-badge ytp-button">Live</button></div></div>
+    <div class="ytp-right-controls"><button class="ytp-settings-button ytp-button">⚙</button></div>
+  </div>
+</div>
+<div id="frames"></div>
+<script>
+  const params = new URLSearchParams(location.search);
+  const video = document.querySelector('video');
+  const state = { id: 'mocklive001', live: !params.has('vod'), latency: 12, health: 10, current: 5000, seekableEnd: 5000, atHead: true, menuRate: 1, segment: 1, latencyClass: 'MDE_STREAM_OPTIMIZATIONS_RENDERER_LATENCY_ULTRA_LOW' };
+  if (params.has('t')) Object.assign(state, { atHead: false, seekableEnd: 5300 }); // a link to a moment starts behind live
+  const log = { jumps: 0, plays: 0, keys: 0, clicks: 0, errors: [] };
+  window.mock = { state, log, video, set(o) { Object.assign(state, o); } };
+  window.addEventListener('error', (e) => log.errors.push(e.message));
+
+  const player = document.getElementById('movie_player');
+  Object.assign(player, {
+    getVideoData: () => ({ video_id: state.id }),
+    getStatsForNerds: () => (state.live
+      ? { live_latency_style: '', live_latency_secs: state.latency.toFixed(2) + 's', buffer_health_seconds: state.health.toFixed(2) + ' s' }
+      : { live_latency_style: 'display:none', live_latency_secs: '', buffer_health_seconds: '30.00 s' }),
+    getProgressState: () => ({ current: state.current, seekableEnd: state.seekableEnd, isAtLiveHead: state.atHead }),
+    getPlayerStateObject: () => ({ isPlaying: !video.paused }),
+    getPlaybackRate: () => state.menuRate,
+    getVideoStats: () => ({ segduration: state.segment }),
+    getPlayerResponse: () => ({ videoDetails: { latencyClass: state.latencyClass } }),
+    seekToLiveHead() { log.jumps++; Object.assign(state, { current: state.seekableEnd, atHead: true }); },
+    playVideo() { log.plays++; video.play(); },
+  });
+  // YouTube's own shortcuts and click-to-pause, which must not see what happens in the settings panel.
+  document.addEventListener('keydown', () => log.keys++);
+  player.addEventListener('click', () => log.clicks++);
+
+  if (params.has('frames')) {
+    for (const src of ['/embed/mocklive001', '/live_chat?v=1', '/helper']) {
+      const f = document.createElement('iframe');
+      Object.assign(f, { src, name: src, width: 640, height: 400 });
+      document.getElementById('frames').append(f);
+    }
+  }
+  if (params.has('userscript')) document.head.append(Object.assign(document.createElement('style'), { id: 'live-catch-up-style' }));
+</script>
+</body>
+</html>
