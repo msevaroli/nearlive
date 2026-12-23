@@ -131,22 +131,10 @@ Four times a second, Nearlive reads the numbers behind YouTube's own "Stats for 
 
 ```mermaid
 flowchart LR
-    subgraph YT["YouTube page"]
-        P["YouTube's player<br/>delay, buffer, position"]
-        V["the video's speed"]
-    end
-    subgraph NL["Nearlive"]
-        B["page.js<br/>reads the player"]
-        C["catchup.js<br/>4 times a second"]
-        D["controller.js<br/>decides the speed"]
-        L[("what it learned<br/>on this computer")]
-        U["status and settings<br/>on the player"]
-    end
-    P --> B --> C
-    C <--> D
-    C <--> L
-    C -- "1.05x to 1.5x" --> V
-    C --> U
+    P["YouTube's player<br/>delay, buffer, position"] --> C["Nearlive<br/>4 times a second"]
+    L[("What it learned<br/>on this computer")] <--> C
+    C -- "1.05x to 1.5x" --> V["The video's speed"]
+    C --> U["Status and settings<br/>on the player"]
 ```
 
 Near the live edge the buffer jumps up each time a piece of video arrives, then drains until the next one. Playback stalls if it reaches zero. So Nearlive watches the buffer's **low point**, just before the next piece lands, and speeds up only while that stays above a **safety margin**. The margin comes from two things:
